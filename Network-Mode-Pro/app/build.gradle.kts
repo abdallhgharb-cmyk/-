@@ -12,7 +12,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
-    buildTypes { release { isMinifyEnabled = false }; debug { applicationIdSuffix = ".debug"; versionNameSuffix = "-debug" } }
+    buildTypes { release { isMinifyEnabled = false }; debug { versionNameSuffix = "-debug" } }
 }
 
 dependencies {
