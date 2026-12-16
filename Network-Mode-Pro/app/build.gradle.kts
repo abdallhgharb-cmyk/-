@@ -14,3 +14,7 @@ android {
     }
     buildTypes { release { isMinifyEnabled = false }; debug { applicationIdSuffix = ".debug"; versionNameSuffix = "-debug" } }
 }
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+}
