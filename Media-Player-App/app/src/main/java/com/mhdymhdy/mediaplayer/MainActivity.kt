@@ -40,7 +40,6 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 
@@ -126,7 +125,7 @@ fun MediaPlayerApp(refresh: Int, requestPermissions: () -> Unit) {
                                 Icon(Icons.Default.Album, null, tint=Color(0xFF9A8CFF), modifier=Modifier.size(42.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) { Text(current!!.title, color=fg, maxLines=1, overflow=TextOverflow.Ellipsis); Text(current!!.artist, color=fg.copy(alpha=.6f), fontSize=12.sp) }
-                                IconButton(onClick={ if(player?.isPlaying == true) player?.pause() else player?.play() }) { Icon(if(player.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint=fg) }
+                                IconButton(onClick={ if(player?.isPlaying == true) player?.pause() else player?.play() }) { Icon(if(player?.isPlaying == true) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint=fg) }
                             }
                         }
                     }
@@ -136,7 +135,7 @@ fun MediaPlayerApp(refresh: Int, requestPermissions: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 when(tab) {
                     0 -> MediaList(videos.filter { it.title.contains(query,true) }, "لا توجد فيديوهات", fg, surface) { player?.let { controller -> play(it, controller); current=it } }
-                    1 -> MediaList(songs.filter { it.title.contains(query,true) || it.artist.contains(query,true) }, "لا توجد ملفات موسيقى", fg, surface) { play(it, player); current=it }
+                    1 -> MediaList(songs.filter { it.title.contains(query,true) || it.artist.contains(query,true) }, "لا توجد ملفات موسيقى", fg, surface) { player?.let { controller -> play(it, controller); current=it } }
                     else -> LazyVerticalGrid(columns=GridCells.Adaptive(108.dp), contentPadding=PaddingValues(bottom=16.dp), horizontalArrangement=Arrangement.spacedBy(9.dp), verticalArrangement=Arrangement.spacedBy(9.dp)) {
                         items(photos.filter { it.title.contains(query,true) }) { photo ->
                             Card(shape=RoundedCornerShape(14.dp), modifier=Modifier.aspectRatio(1f).clickable { selectedPhoto=photo }) {
