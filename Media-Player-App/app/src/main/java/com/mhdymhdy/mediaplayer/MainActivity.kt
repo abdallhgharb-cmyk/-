@@ -1,6 +1,7 @@
 package com.mhdymhdy.mediaplayer
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -35,6 +36,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.MoreExecutors
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
@@ -73,8 +78,13 @@ fun MediaPlayerApp(refresh: Int, requestPermissions: () -> Unit) {
     var selectedPhoto by remember { mutableStateOf<MediaFile?>(null) }
     var query by remember { mutableStateOf("") }
     var dark by remember { mutableStateOf(true) }
-    val player = remember { ExoPlayer.Builder(context).build() }
-    DisposableEffect(Unit) { onDispose { player.release() } }
+    var player by remember { mutableStateOf<Player?>(null) }
+    DisposableEffect(Unit) {
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        future.addListener({ runCatching { player = future.get() } }, MoreExecutors.directExecutor())
+        onDispose { MediaController.releaseFuture(future); player = null }
+    }
 
     LaunchedEffect(refresh) {
         videos = queryMedia(context, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.DURATION)
@@ -116,7 +126,7 @@ fun MediaPlayerApp(refresh: Int, requestPermissions: () -> Unit) {
                                 Icon(Icons.Default.Album, null, tint=Color(0xFF9A8CFF), modifier=Modifier.size(42.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) { Text(current!!.title, color=fg, maxLines=1, overflow=TextOverflow.Ellipsis); Text(current!!.artist, color=fg.copy(alpha=.6f), fontSize=12.sp) }
-                                IconButton(onClick={ if(player.isPlaying) player.pause() else player.play() }) { Icon(if(player.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint=fg) }
+                                IconButton(onClick={ if(player?.isPlaying == true) player?.pause() else player?.play() }) { Icon(if(player.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, null, tint=fg) }
                             }
                         }
                     }
@@ -125,7 +135,7 @@ fun MediaPlayerApp(refresh: Int, requestPermissions: () -> Unit) {
                 OutlinedTextField(value=query, onValueChange={query=it}, modifier=Modifier.fillMaxWidth(), placeholder={Text("ابحث في ملفاتك")}, leadingIcon={Icon(Icons.Default.Search,null)}, singleLine=true, shape=RoundedCornerShape(16.dp))
                 Spacer(Modifier.height(10.dp))
                 when(tab) {
-                    0 -> MediaList(videos.filter { it.title.contains(query,true) }, "لا توجد فيديوهات", fg, surface) { play(it, player); current=it }
+                    0 -> MediaList(videos.filter { it.title.contains(query,true) }, "لا توجد فيديوهات", fg, surface) { player?.let { controller -> play(it, controller); current=it } }
                     1 -> MediaList(songs.filter { it.title.contains(query,true) || it.artist.contains(query,true) }, "لا توجد ملفات موسيقى", fg, surface) { play(it, player); current=it }
                     else -> LazyVerticalGrid(columns=GridCells.Adaptive(108.dp), contentPadding=PaddingValues(bottom=16.dp), horizontalArrangement=Arrangement.spacedBy(9.dp), verticalArrangement=Arrangement.spacedBy(9.dp)) {
                         items(photos.filter { it.title.contains(query,true) }) { photo ->
@@ -172,7 +182,7 @@ private fun MediaList(files: List<MediaFile>, empty: String, fg: Color, surface:
     }
 }
 
-private fun play(file: MediaFile, player: ExoPlayer) {
+private fun play(file: MediaFile, player: Player) {
     player.setMediaItem(MediaItem.fromUri(file.uri))
     player.prepare()
     player.playWhenReady = true
